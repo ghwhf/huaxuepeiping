@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>化学方程式达人</title>
+  <style>
+    :root {
+      --primary: #4F46E5;
+      --primary-light: #818CF8;
+      --success: #10B981;
+      --error: #EF4444;
+      --bg: #F3F4F6;
+      --card-bg: #FFFFFF;
+      --text-main: #1F2937;
+      --text-sub: #6B7280;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      padding: 16px 12px 40px;
+      max-width: 600px;
+      margin: 0 auto;
+      color: var(--text-main);
+    }
+
+    /* 头部标题与模式切换 */
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .title {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: var(--primary);
+      letter-spacing: 1px;
+    }
+
+    .mode-switch {
+      display: flex;
+      background: #E5E7EB;
+      border-radius: 12px;
+      padding: 4px;
+      margin: 0 auto 16px;
+      max-width: 300px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 10px 0;
+      text-align: center;
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--text-sub);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .mode-btn.active {
+      background: var(--card-bg);
+      color: var(--primary);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-sub);
+      background: #E0E7FF;
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+
+    /* 题目卡片 */
+    .item {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 20px 16px;
+      margin-bottom: 16px;
+      font-size: 18px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: transparent;
+      transition: background 0.3s;
+    }
+
+    .item.correct::before {
+      background: var(--success);
+    }
+
+    .item.wrong::before {
+      background: var(--error);
+    }
+
+    .eq-text {
+      line-height: 2.2;
+      word-break: break-all;
+      font-weight: 500;
+    }
+
+    .q-num {
+      color: var(--primary-light);
+      font-weight: 900;
+      margin-right: 6px;
+      font-size: 16px;
+    }
+
+    /* 基础模式：数字输入框 */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    .input-num {
+      width: 38px;
+      height: 38px;
+      text-align: center;
+      border: 2px solid #D1D5DB;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      color: var(--primary);
+      margin: 0 4px;
+      outline: none;
+      transition: all 0.2s;
+      background: #F9FAFB;
+      vertical-align: middle;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .input-num:focus {
+      border-color: var(--primary);
+      background: #FFF;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+    }
+
+    /* 进阶模式：长文本输入框 */
+    .input-text {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      border: 2px solid #D1D5DB;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-main);
+      outline: none;
+      transition: all 0.2s;
+      font-family: monospace;
+      background: #F9FAFB;
+    }
+
+    .input-text:focus {
+      border-color: var(--primary);
+      background: #FFF;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+    }
+
+    .input-text::placeholder {
+      color: #9CA3AF;
+      font-weight: normal;
+      font-family: sans-serif;
+      font-size: 14px;
+    }
+
+    input:disabled {
+      background: #F3F4F6 !important;
+      color: #9CA3AF !important;
+      border-color: #E5E7EB !important;
+      opacity: 1;
+    }
+
+    /* 按钮区域 */
+    .action-area {
+      position: sticky;
+      bottom: 16px;
+      z-index: 10;
+      padding-top: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      height: 54px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: bold;
+      margin: 8px 0;
+      cursor: pointer;
+      box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.4);
+      transition: all 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+      box-shadow: 0 2px 4px -1px rgba(79, 70, 229, 0.4);
+    }
+
+    .btn-new {
+      background: var(--success);
+      box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-new:active {
+      box-shadow: 0 2px 4px -1px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* 结果反馈区 */
+    .feedback {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 15px;
+      display: none;
+      line-height: 1.6;
+    }
+
+    .feedback.error {
+      background: #FEF2F2;
+      color: #B91C1C;
+      border: 1px dashed #FCA5A5;
+    }
+
+    .feedback.success {
+      background: #ECFDF5;
+      color: #047857;
+      border: 1px dashed #6EE7B7;
+    }
+
+    .real-ans {
+      font-family: monospace;
+      font-size: 16px;
+      font-weight: bold;
+      margin-top: 4px;
+      color: var(--primary);
+    }
+
+    .score-board {
+      text-align: center;
+      padding: 24px;
+      border-radius: 16px;
+      margin: 20px 0;
+      display: none;
+      animation: slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .score-text {
+      font-size: 36px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .score-msg {
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    @keyframes slideUp {
+      0% {
+        transform: translateY(20px);
+        opacity: 0;
+      }
+
+      100% {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="header">
+    <div class="title">化学方程式达人</div>
+
+    <div class="mode-switch">
+      <div class="mode-btn active" id="btnModeBasic" onclick="switchMode('basic')">基础配平</div>
+      <div class="mode-btn" id="btnModeAdv" onclick="switchMode('advanced')">进阶书写</div>
+    </div>
+
+    <div class="hint" id="hintText">提示：系数为 1 时可留空不填</div>
+  </div>
+
+  <div id="box"></div>
+
+  <div class="score-board" id="scoreBoard">
+    <div class="score-text" id="score"></div>
+    <div class="score-msg" id="scoreMsg"></div>
+  </div>
+
+  <div class="action-area">
+    <button class="btn" id="submitBtn" onclick="submit()">交卷评分</button>
+    <button class="btn btn-new" id="nextBtn" style="display:none;" onclick="newSet()">下一组挑战</button>
+  </div>
+
+  <script>
+    // ================= 扩充的题库 =================
+
+    // 基础配平题库 (30题)
+    const questionsBasic = [
+      { t: "□H₂ + □O₂ = □H₂O", a: [2, 1, 2] },
+      { t: "□P + □O₂ = □P₂O₅", a: [4, 5, 2] },
+      { t: "□KMnO₄ = □K₂MnO₄ + □MnO₂ + □O₂↑", a: [2, 1, 1, 1] },
+      { t: "□H₂O₂ = □H₂O + □O₂↑", a: [2, 2, 1] },
+      { t: "□Fe + □O₂ = □Fe₃O₄", a: [3, 2, 1] },
+      { t: "□Mg + □O₂ = □MgO", a: [2, 1, 2] },
+      { t: "□Al + □O₂ = □Al₂O₃", a: [4, 3, 2] },
+      { t: "□KClO₃ = □KCl + □O₂↑", a: [2, 2, 3] },
+      { t: "□C + □O₂ = □CO₂", a: [1, 1, 1] },
+      { t: "□CO + □O₂ = □CO₂", a: [2, 1, 2] },
+      { t: "□S + □O₂ = □SO₂", a: [1, 1, 1] },
+      { t: "□H₂ + □Cl₂ = □HCl", a: [1, 1, 2] },
+      { t: "□CuO + □H₂ = □Cu + □H₂O", a: [1, 1, 1, 1] },
+      { t: "□Zn + □HCl = □ZnCl₂ + □H₂↑", a: [1, 2, 1, 1] },
+      { t: "□Fe₂O₃ + □CO = □Fe + □CO₂", a: [1, 3, 2, 3] },
+      { t: "□CH₄ + □O₂ = □CO₂ + □H₂O", a: [1, 2, 1, 2] },
+      { t: "□C₂H₅OH + □O₂ = □CO₂ + □H₂O", a: [1, 3, 2, 3] },
+      { t: "□Na + □H₂O = □NaOH + □H₂↑", a: [2, 2, 2, 1] },
+      { t: "□Fe + □HCl = □FeCl₂ + □H₂↑", a: [1, 2, 1, 1] },
+      { t: "□NaOH + □H₂SO₄ = □Na₂SO₄ + □H₂O", a: [2, 1, 1, 2] },
+      { t: "□Na₂CO₃ + □HCl = □NaCl + □H₂O + □CO₂↑", a: [1, 2, 2, 1, 1] },
+      { t: "□Ca(OH)₂ + □CO₂ = □CaCO₃↓ + □H₂O", a: [1, 1, 1, 1] },
+      { t: "□Fe₂O₃ + □HCl = □FeCl₃ + □H₂O", a: [1, 6, 2, 3] },
+      { t: "□CuO + □H₂SO₄ = □CuSO₄ + □H₂O", a: [1, 1, 1, 1] },
+      { t: "□AgNO₃ + □NaCl = □AgCl↓ + □NaNO₃", a: [1, 1, 1, 1] },
+      { t: "□BaCl₂ + □H₂SO₄ = □BaSO₄↓ + □HCl", a: [1, 1, 1, 2] },
+      { t: "□Fe + □CuSO₄ = □FeSO₄ + □Cu", a: [1, 1, 1, 1] },
+      { t: "□CO₂ + □H₂O = □H₂CO₃", a: [1, 1, 1] },
+      { t: "□H₂CO₃ = □CO₂↑ + □H₂O", a: [1, 1, 1] },
+      { t: "□NH₃ + □HCl = □NH₄Cl", a: [1, 1, 1] }
+    ];
+
+    // 进阶书写题库 (15题)
+    // 为了降低手机打字难度，允许学生直接用大数字代替角标，如 H2O 即可，无需气体符号和反应条件
+    const questionsAdvanced = [
+      { q: "红磷在空气中燃烧", a: "4P+5O2=2P2O5" },
+      { q: "镁在空气中燃烧", a: "2Mg+O2=2MgO" },
+      { q: "铁丝在氧气中燃烧", a: "3Fe+2O2=Fe3O4" },
+      { q: "氢气在空气中燃烧", a: "2H2+O2=2H2O" },
+      { q: "实验室用过氧化氢制取氧气", a: "2H2O2=2H2O+O2" },
+      { q: "木炭在氧气中充分燃烧", a: "C+O2=CO2" },
+      { q: "一氧化碳在氧气中燃烧", a: "2CO+O2=2CO2" },
+      { q: "硫在空气中燃烧", a: "S+O2=SO2" },
+      { q: "水在直流电的作用下分解", a: "2H2O=2H2+O2" },
+      { q: "加热高锰酸钾制取氧气", a: "2KMnO4=K2MnO4+MnO2+O2" },
+      { q: "实验室用石灰石和稀盐酸制取二氧化碳", a: "CaCO3+2HCl=CaCl2+H2O+CO2" },
+      { q: "二氧化碳使澄清石灰水变浑浊", a: "Ca(OH)2+CO2=CaCO3+H2O" },
+      { q: "甲烷（CH₄）在空气中燃烧", a: "CH4+2O2=CO2+2H2O" },
+      { q: "锌和稀硫酸反应制取氢气", a: "Zn+H2SO4=ZnSO4+H2" },
+      { q: "铁钉浸入硫酸铜溶液中", a: "Fe+CuSO4=FeSO4+Cu" }
+    ];
+
+    let currentMode = 'basic'; // 'basic' 或 'advanced'
+    let currentQuestions = [];
+    let isSubmitted = false;
+    const QUESTIONS_PER_ROUND = 5;
+
+    // 切换模式
+    function switchMode(mode) {
+      if (currentMode === mode) return;
+      currentMode = mode;
+
+      document.getElementById('btnModeBasic').className = 'mode-btn' + (mode === 'basic' ? ' active' : '');
+      document.getElementById('btnModeAdv').className = 'mode-btn' + (mode === 'advanced' ? ' active' : '');
+
+      document.getElementById('hintText').innerText = mode === 'basic'
+        ? '提示：系数为 1 时可留空不填'
+        : '提示：无需条件/沉淀符号，角标直接输数字 (例:2H2+O2=2H2O)';
+
+      newSet();
+    }
+
+    // 抽取新题目并渲染
+    function newSet() {
+      let sourceArray = currentMode === 'basic' ? questionsBasic : questionsAdvanced;
+      currentQuestions = [...sourceArray].sort(() => Math.random() - 0.5).slice(0, QUESTIONS_PER_ROUND);
+
+      isSubmitted = false;
+      document.getElementById("submitBtn").style.display = "block";
+      document.getElementById("submitBtn").disabled = false;
+      document.getElementById("nextBtn").style.display = "none";
+      document.getElementById("scoreBoard").style.display = "none";
+
+      render();
+    }
+
+    // 渲染 DOM
+    function render() {
+      let html = "";
+      currentQuestions.forEach((q, i) => {
+        if (currentMode === 'basic') {
+          // 渲染基础配平输入框
+          let parts = q.t.split('□');
+          let lineHtml = `<div class="eq-text"><span class="q-num">${i + 1}.</span>`;
+          for (let j = 0; j < parts.length - 1; j++) {
+            lineHtml += `${parts[j]}<input type="number" class="input-num" min="1" data-q="${i}">`;
+          }
+          lineHtml += `${parts[parts.length - 1]}</div>`;
+
+          let correctStr = q.t;
+          q.a.forEach(ans => {
+            let showAns = ans === 1 ? "" : ans;
+            correctStr = correctStr.replace('□', `<span style="color:var(--error);font-weight:900">${showAns}</span>`);
+          });
+
+          html += `
+      <div class="item" id="item${i}">
+        ${lineHtml}
+        <div class="feedback" id="feedback${i}">正确解析：<br><div class="real-ans">${correctStr}</div></div>
+      </div>`;
+        }
+        else {
+          // 渲染进阶文本输入框
+          html += `
+      <div class="item" id="item${i}">
+        <div class="eq-text"><span class="q-num">${i + 1}.</span>${q.q}</div>
+        <input type="text" class="input-text" data-q="${i}" placeholder="例如: 2H2+O2=2H2O" autocomplete="off" autocorrect="off" spellcheck="false">
+        <div class="feedback" id="feedback${i}">标准答案：<br><div class="real-ans">${q.a}</div></div>
+      </div>`;
+        }
+      });
+      document.getElementById("box").innerHTML = html;
+    }
+
+    // 处理进阶模式的学生输入格式化（去空格，转大写方便判断，处理全角等号）
+    function formatEquation(str) {
+      if (!str) return "";
+      return str.replace(/\s+/g, '') // 移除所有空格
+        .replace(/＝/g, '=') // 替换全角等号
+        .replace(/==/g, '=') // 兼容学生打双等号
+        .replace(/↓/g, '')   // 容错：去除沉淀符号
+        .replace(/↑/g, '')   // 容错：去除气体符号
+        .toUpperCase();      // 转大写比较（虽然化学里大小写敏感，但为了手机输入容错度，这里采用大写比较，因为题目本身元素没变）
+    }
+
+    // 提交评分
+    function submit() {
+      if (isSubmitted) return;
+
+      let inputs = document.querySelectorAll(currentMode === 'basic' ? ".input-num" : ".input-text");
+      let correctCount = 0;
+
+      currentQuestions.forEach((q, i) => {
+        let qInputs = Array.from(inputs).filter(x => x.dataset.q == i);
+        let isRight = false;
+
+        if (currentMode === 'basic') {
+          let userAns = qInputs.map(x => {
+            let val = parseInt(x.value);
+            return (isNaN(val) || val === 0) ? 1 : val; // 留空算1
+          });
+          isRight = userAns.join() === q.a.join();
+        } else {
+          let userAnsStr = formatEquation(qInputs[0].value);
+          let standardAnsStr = formatEquation(q.a);
+          isRight = (userAnsStr === standardAnsStr);
+        }
+
+        let itemDiv = document.getElementById(`item${i}`);
+        let feedbackDiv = document.getElementById(`feedback${i}`);
+
+        if (isRight) {
+          correctCount++;
+          itemDiv.className = "item correct";
+          feedbackDiv.className = "feedback success";
+          feedbackDiv.innerHTML = "🎉 回答完全正确！";
+        } else {
+          itemDiv.className = "item wrong";
+          feedbackDiv.className = "feedback error";
+        }
+
+        feedbackDiv.style.display = "block";
+        qInputs.forEach(input => input.disabled = true); // 锁定
+      });
+
+      // 显示得分面板
+      let board = document.getElementById("scoreBoard");
+      board.style.display = "block";
+      document.getElementById("score").innerText = `${correctCount} / ${QUESTIONS_PER_ROUND} 分`;
+
+      let msg = document.getElementById("scoreMsg");
+      if (correctCount === QUESTIONS_PER_ROUND) {
+        board.style.background = "#ECFDF5"; board.style.color = "#047857";
+        msg.innerText = "太棒了！化学学霸就是你！🏆";
+      } else if (correctCount >= 3) {
+        board.style.background = "#EFF6FF"; board.style.color = "#1D4ED8";
+        msg.innerText = "成绩不错，继续保持哦！💪";
+      } else {
+        board.style.background = "#FEF2F2"; board.style.color = "#B91C1C";
+        msg.innerText = "不要灰心，仔细核对一下答案吧！📝";
+      }
+
+      isSubmitted = true;
+      document.getElementById("submitBtn").style.display = "none";
+      document.getElementById("nextBtn").style.display = "block";
+
+      // 滚动到底部查看得分
+      setTimeout(() => {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      }, 100);
+    }
+
+    // 初始加载
+    newSet();
+  </script>
+</body>
+
+</html>
